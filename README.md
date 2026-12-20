@@ -81,7 +81,7 @@ npm test         # numerické testy fyziky
 npm run dist     # Windows build (instalátor potřebuje Windows nebo Wine)
 ```
 
-Windows instalátor staví GitHub Actions při pushi tagu `v*`.
+Windows instalátor staví GitHub Actions při zveřejnění nového vydání v Releases a soubory k němu přiloží.
 
 Struktura: `app/physics.js` fyzika a letový kontrolér (bez závislostí), `app/audio.js` zvukový engine, `app/game.js` hra, Cesium a menu, `main.js` okno Electronu.
 
