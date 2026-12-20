@@ -1,0 +1,41 @@
+# Sestaví Windows instalátor a portable verzi a přidá je k vydání (release).
+# Spouští se při pushi tagu v* (např. v1.0.0) nebo ručně v záložce Actions.
+name: Windows build
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npx electron-builder --win nsis portable --x64 --publish never
+      - name: Zip s rozbalenou aplikací
+        shell: pwsh
+        run: Compress-Archive -Path "dist/win-unpacked/*" -DestinationPath "dist/MFPV-Simulator-win-x64.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MFPV-Simulator-Windows
+          path: |
+            dist/*.exe
+            dist/*.zip
+      - name: Vydání
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/MFPV-Simulator-Setup-*.exe
+            dist/MFPV-Simulator-*-portable.exe
+            dist/MFPV-Simulator-win-x64.zip

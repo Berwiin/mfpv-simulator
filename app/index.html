@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MFPV Simulator</title>
+<link href="fonts.css" rel="stylesheet">
+<link href="cesium/Widgets/widgets.css" rel="stylesheet">
+<script>window.CESIUM_BASE_URL = "cesium/";</script>
+<script src="cesium/Cesium.js"></script>
+<script src="physics.js"></script>
+<script src="audio.js"></script>
+<style>
+/* MFPV Simulator
+   VOICE: technický, rychlý, jako FPV brýle a Betaflight Configurator
+   IDEA: obraz z FPV kamery s OSD, menu jako konfigurátor letového kontroléru
+   PICTURE: celý obraz je 3D svět, nad ním bílé OSD s černým obrysem
+   COLOUR and TYPE: tmavé sklo, limetkový akcent jako LED, Chakra Petch pro OSD, Inter pro text
+   LAYOUT: OSD v rozích jako v brýlích, menu je karta uprostřed */
+:root{--ink:#f4f6f2;--dim:#a9b3ad;--glass:rgba(12,16,15,.78);--line:rgba(255,255,255,.14);--acc:#c6ff3d;--warn:#ff5a3c;--hud:"Chakra Petch",system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:#0b0f0e;color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow:hidden}
+#cesium{position:fixed;inset:0}
+.cesium-viewer-bottom{bottom:4px;left:6px}
+button,select,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:rgba(255,255,255,.06);border-radius:10px;padding:10px 16px;min-height:44px}
+button:hover{background:rgba(255,255,255,.12)}
+button.pri{background:var(--acc);color:#11160a;border-color:var(--acc);font-weight:600}
+button.pri:hover{filter:brightness(1.08)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+input[type=text],input[type=password],input[type=number],select,textarea{background:rgba(0,0,0,.35);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px;font-size:16px;width:100%}
+input[type=number]{font-family:var(--hud);text-align:right;padding:8px 10px}
+textarea{font:13px/1.4 ui-monospace,Consolas,monospace;min-height:120px;resize:vertical}
+input[type=range]{width:100%;accent-color:var(--acc)}
+input[type=checkbox]{accent-color:var(--acc);width:18px;height:18px}
+.ov{position:fixed;inset:0;display:grid;place-items:center;padding:16px;background:radial-gradient(ellipse at 30% 20%,rgba(30,60,40,.55),rgba(5,8,7,.92));z-index:20;overflow:auto}
+[hidden]{display:none!important}
+.card{width:min(980px,100%);background:var(--glass);backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:18px;padding:clamp(18px,3vw,36px)}
+h1{font:700 clamp(38px,5.5vw,64px)/1.02 var(--hud);margin:0 0 10px;letter-spacing:.01em;text-wrap:balance}
+h1 em{font-style:normal;color:var(--acc)}
+h2{font:600 20px/1.2 var(--hud);margin:0 0 10px}
+h3{font:600 15px var(--hud);margin:18px 0 8px;color:var(--dim);letter-spacing:.05em}
+.lead{color:var(--dim);max-width:62ch;margin:0 0 22px}
+.grid2{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:28px}
+@media(max-width:760px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.fld{display:grid;gap:6px;margin-bottom:14px}
+.fld label,.lbl{font-size:13px;color:var(--dim)}
+ol.steps{margin:0;padding-left:20px;color:var(--dim)}ol.steps li{margin-bottom:6px}
+a{color:var(--acc)}
+.err{color:var(--warn);min-height:1.5em;margin-top:8px}
+.small{font-size:13px;color:var(--dim)}
+/* OSD jako v Betaflightu: bílé znaky s černým obrysem */
+#hud{position:fixed;inset:0;pointer-events:none;z-index:10;font:600 20px/1.15 var(--hud);color:#fff;text-shadow:0 0 2px #000,0 0 2px #000,1px 1px 0 #000,-1px -1px 0 #000;letter-spacing:.04em}
+.osd{position:absolute;white-space:pre;font-variant-numeric:tabular-nums}
+#oTL{top:16px;left:20px}#oTC{top:16px;left:50%;transform:translateX(-50%);text-align:center}
+#oBL{bottom:34px;left:20px}#oBR{bottom:34px;right:20px;text-align:right}#oTR{top:70px;right:20px;text-align:right}
+.osd .k{color:var(--acc)}.osd .w{color:var(--warn)}
+#warn{position:absolute;left:50%;top:62%;transform:translateX(-50%);font-size:24px;text-align:center}
+.blink{animation:bl 1s steps(2) infinite}@keyframes bl{50%{opacity:0}}
+#ahi{position:absolute;inset:0;width:100%;height:100%}
+.tr{position:absolute;top:14px;right:14px;display:flex;gap:8px;pointer-events:auto;text-shadow:none;font:500 15px Inter,sans-serif}
+.tr button{background:var(--glass)}
+#msg{position:absolute;left:50%;top:28%;transform:translateX(-50%);text-align:center;font-size:clamp(22px,3vw,32px);max-width:90vw}
+#msg small{display:block;font:500 15px/1.4 Inter,sans-serif;margin-top:4px}
+#hint{position:absolute;left:50%;bottom:34px;transform:translateX(-50%);display:flex;gap:10px;align-items:center;font-size:18px}
+#hint svg{width:30px;height:30px;filter:drop-shadow(0 0 2px #000)}
+#toast{position:absolute;left:50%;top:60px;transform:translateX(-50%);background:var(--acc);color:#11160a;text-shadow:none;border-radius:12px;padding:10px 18px;font-size:18px;opacity:0;transition:opacity .4s}
+#toast.on{opacity:1}
+#dbg{position:absolute;left:20px;top:120px;margin:0;font:500 14px/1.5 var(--hud)}
+/* menu */
+#menu .card{width:min(1100px,100%);max-height:calc(100vh - 32px);display:grid;grid-template-rows:auto auto minmax(0,1fr);gap:14px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tabs button[aria-selected=true]{background:var(--acc);color:#11160a;border-color:var(--acc)}
+.pane{overflow:auto;padding-right:4px}
+.city{margin-bottom:16px}.city h3{margin-top:0}
+.places{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px}
+.places button{text-align:left}.places button:disabled{opacity:.45;cursor:default;font-style:italic}
+.sets{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:4px 26px}
+.val{float:right;color:var(--ink);font-family:var(--hud)}
+table{border-collapse:collapse;width:100%}td,th{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+th{font:600 13px var(--hud);color:var(--dim);letter-spacing:.04em}
+.num td input{max-width:110px}
+.bar{height:8px;background:rgba(255,255,255,.12);border-radius:4px;position:relative;width:120px}.bar i{position:absolute;top:0;bottom:0;left:50%;background:var(--acc);border-radius:4px}
+kbd{font:600 13px var(--hud);background:rgba(255,255,255,.1);border:1px solid var(--line);border-radius:6px;padding:2px 7px}
+.bfgrid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:24px}
+@media(max-width:860px){.bfgrid{grid-template-columns:minmax(0,1fr)}}
+.fig{position:relative;min-height:260px;background:rgba(0,0,0,.3);border:1px solid var(--line);border-radius:12px}
+.fig canvas{position:absolute;inset:0;width:100%;height:100%}
+.legend{display:flex;gap:14px;font:600 13px var(--hud);margin-top:6px}.legend i{display:inline-block;width:14px;height:3px;margin-right:6px;vertical-align:middle}
+.maxr{font:600 22px var(--hud)}
+@media(max-width:600px){#hud{font-size:16px}}
+@media(prefers-reduced-motion:reduce){#toast{transition:none}.blink{animation:none}}
+</style>
+</head>
+<body>
+<div id="cesium"></div>
+
+<div id="hud" hidden>
+  <svg id="ahi" aria-hidden="true"><g id="ahiG" stroke="#fff" stroke-width="2.5" fill="none" style="filter:drop-shadow(0 0 1.5px #000)"><path id="ahiL" d=""/></g><g stroke="#fff" stroke-width="2.5" fill="none" style="filter:drop-shadow(0 0 1.5px #000)"><path id="cross" d=""/></g></svg>
+  <div class="osd" id="oTL"></div>
+  <div class="osd" id="oTC"></div>
+  <div class="osd" id="oTR"></div>
+  <div class="osd" id="oBL"></div>
+  <div class="osd" id="oBR"></div>
+  <div id="warn" class="w"></div>
+  <div class="tr"><button id="bFull" title="Celá obrazovka">⛶</button><button id="bMenu">Menu <kbd>M</kbd></button></div>
+  <div id="msg"></div>
+  <div id="hint" hidden><svg viewBox="0 0 34 34" id="hArrow"><path d="M17 3 L27 29 L17 23 L7 29 Z" fill="#c6ff3d"/></svg><span id="hTxt"></span></div>
+  <div id="toast"></div>
+  <pre id="dbg" hidden></pre>
+</div>
+
+<div id="intro" class="ov">
+  <div class="card">
+    <h1>MFPV <em>Simulator</em></h1>
+    <p class="lead">FPV dron nad fotorealistickou 3D Zemí. Skutečná fyzika kvadrokoptéry, Betaflight rates a PID, baterie, vítr a prop wash. Leť nad Prahou, Paříží nebo Matterhornem a objevuj památky.</p>
+    <div class="grid2">
+      <form id="fStart">
+        <div class="fld"><label for="iKey">Cesium ion token, nebo Google Maps API klíč</label><input id="iKey" type="password" autocomplete="off" placeholder="eyJ… nebo AIza…"></div>
+        <div class="row" style="margin-bottom:14px"><input type="checkbox" id="iRemember" checked><label for="iRemember" class="small">Zapamatovat token na tomto počítači</label></div>
+        <div class="fld"><label for="iPlace">Start</label><select id="iPlace"></select></div>
+        <div class="row"><button class="pri" type="submit">Vzlétnout</button><button type="button" id="bDemo">Zkušební let bez mapy</button></div>
+        <div class="err" id="eStart"></div>
+        <p class="small">Token zůstává jen na tvém počítači. Nejlepší je hrát s FPV vysílačkou přes USB (režim Joystick) nebo s gamepadem.</p>
+      </form>
+      <div>
+        <h2>Zdarma přes Cesium ion</h2>
+        <ol class="steps">
+          <li>Založ si zdarma účet na <a href="https://ion.cesium.com/signup" target="_blank" rel="noopener">ion.cesium.com</a> (bez platební karty).</li>
+          <li>V části Access Tokens zkopíruj Default Token.</li>
+          <li>Vlož ho sem. Máš 1 000 spuštění měsíčně pro osobní a nekomerční použití.</li>
+        </ol>
+        <p class="small">Máš Google Maps API klíč s Map Tiles API? Vlož místo tokenu ten.</p>
+        <h2 style="margin-top:18px">Ovládání</h2>
+        <p class="small"><kbd>W</kbd> <kbd>S</kbd> plyn, <kbd>A</kbd> <kbd>D</kbd> otáčení, šipky náklon, <kbd>1</kbd> Angle, <kbd>2</kbd> Acro, <kbd>R</kbd> restart, <kbd>G</kbd> God mode, <kbd>V</kbd> analogový obraz, <kbd>M</kbd> menu.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="loading" class="ov" hidden><div class="card" style="width:min(460px,100%);text-align:center"><h2 id="lTxt">Načítám…</h2><p class="small">Stahuji 3D dlaždice a hledám výšku terénu.</p></div></div>
+
+<div id="menu" class="ov" hidden>
+  <div class="card">
+    <div class="row" style="justify-content:space-between"><h2 style="margin:0">MFPV Simulator</h2><button class="pri" id="bResume">Pokračovat <kbd style="color:inherit">Esc</kbd></button></div>
+    <div class="tabs" role="tablist">
+      <button role="tab" data-t="tPlaces" aria-selected="true">Místa</button>
+      <button role="tab" data-t="tSets" aria-selected="false">Nastavení</button>
+      <button role="tab" data-t="tBF" aria-selected="false">Betaflight</button>
+      <button role="tab" data-t="tPad" aria-selected="false">Ovladač</button>
+      <button role="tab" data-t="tHelp" aria-selected="false">Ovládání</button>
+    </div>
+    <div class="pane" id="tPlaces">
+      <p class="small" id="pCount"></p>
+      <div id="placeList"></div>
+      <h3>Libovolné souřadnice</h3>
+      <form class="row" id="fCoord"><input type="text" id="iCoord" placeholder="50.0875, 14.4213" style="max-width:280px"><button type="submit">Teleport</button><span class="small" id="cPos"></span></form>
+    </div>
+    <div class="pane" id="tSets" hidden><div class="sets" id="setList"></div></div>
+    <div class="pane" id="tBF" hidden>
+      <div class="bfgrid">
+        <div>
+          <div class="row" style="margin-bottom:12px">
+            <div class="fld" style="margin:0;flex:1 1 180px"><label for="bfType">Typ rates</label>
+              <select id="bfType"><option value="ACTUAL">Actual</option><option value="BETAFLIGHT">Betaflight</option><option value="KISS">KISS</option></select></div>
+            <div class="fld" style="margin:0;flex:1 1 220px"><label for="bfPreset">Předvolba rates</label>
+              <select id="bfPreset"><option value="">Vyber…</option><option value="def">Betaflight 4.5 výchozí</option><option value="free">Freestyle</option><option value="race">Závodní</option><option value="cine">Cinematic (plynulé)</option><option value="legacy">Starý Betaflight 1.00 / 0.70</option></select></div>
+          </div>
+          <table class="num"><thead><tr><th>Osa</th><th id="hRc">Center</th><th id="hSr">Max rate</th><th id="hEx">Expo</th><th>Max °/s</th></tr></thead><tbody id="bfRates"></tbody></table>
+          <h3>PID (jako záložka PID Tuning)</h3>
+          <table class="num"><thead><tr><th>Osa</th><th>P</th><th>I</th><th>D</th><th>F</th></tr></thead><tbody id="bfPid"></tbody></table>
+          <h3>Plyn a Angle</h3>
+          <table class="num"><tbody id="bfThr"></tbody></table>
+        </div>
+        <div>
+          <div class="fig"><canvas id="bfCurve"></canvas></div>
+          <div class="legend"><span><i style="background:#ff6b5a"></i>Roll</span><span><i style="background:#c6ff3d"></i>Pitch</span><span><i style="background:#5ab8ff"></i>Yaw</span></div>
+          <h3>Import z Betaflight CLI</h3>
+          <p class="small">V Betaflight Configuratoru otevři CLI, napiš <kbd>diff all</kbd>, výstup zkopíruj a vlož sem. Načtou se rates, PID, křivka plynu, idle a limit náklonu.</p>
+          <textarea id="bfCli" placeholder="# diff all&#10;set rates_type = ACTUAL&#10;set roll_rc_rate = 7&#10;…"></textarea>
+          <div class="row" style="margin-top:10px"><button class="pri" id="bfLoad">Načíst z CLI</button><button id="bfCopy">Kopírovat jako CLI</button><button id="bfReset">Výchozí</button></div>
+          <p class="small" id="bfMsg"></p>
+        </div>
+      </div>
+    </div>
+    <div class="pane" id="tPad" hidden>
+      <p class="small" id="padName">Ovladač nenalezen. Připoj ho a pohni pákou.</p>
+      <div class="row" style="margin-bottom:14px"><button class="pri" id="bWiz">Nastavit průvodcem</button><strong id="wizTxt" style="font-family:var(--hud);font-size:18px"></strong></div>
+      <div class="fld" style="max-width:420px"><label for="iPadType">Typ páky plynu</label>
+        <select id="iPadType"><option value="spring">Gamepad (páka se vrací na střed)</option><option value="rc">FPV vysílačka (páka zůstává)</option></select></div>
+      <table><thead><tr><th>Kanál</th><th>Osa</th><th>Obrátit</th><th>Hodnota</th></tr></thead><tbody id="padMap"></tbody></table>
+      <h3>Všechny osy ovladače</h3>
+      <div id="padAxes" class="small"></div>
+    </div>
+    <div class="pane" id="tHelp" hidden>
+      <table>
+        <tr><td>Plyn</td><td><kbd>W</kbd> <kbd>S</kbd></td><td>levá páka nahoru a dolů</td></tr>
+        <tr><td>Otáčení (yaw)</td><td><kbd>A</kbd> <kbd>D</kbd></td><td>levá páka do stran</td></tr>
+        <tr><td>Klopení (pitch)</td><td><kbd>↑</kbd> <kbd>↓</kbd></td><td>pravá páka nahoru a dolů</td></tr>
+        <tr><td>Náklon (roll)</td><td><kbd>←</kbd> <kbd>→</kbd></td><td>pravá páka do stran</td></tr>
+        <tr><td>Režim Angle / Acro</td><td><kbd>1</kbd> <kbd>2</kbd></td><td>tlačítko Y</td></tr>
+        <tr><td>Restart a nabití baterie</td><td><kbd>R</kbd></td><td>tlačítko B</td></tr>
+        <tr><td>God mode</td><td><kbd>G</kbd></td><td></td></tr>
+        <tr><td>Analogový / digitální obraz</td><td><kbd>V</kbd></td><td></td></tr>
+        <tr><td>Diagnostika</td><td><kbd>F3</kbd></td><td></td></tr>
+        <tr><td>Celá obrazovka</td><td><kbd>F11</kbd></td><td></td></tr>
+        <tr><td>Menu a teleport</td><td><kbd>M</kbd> <kbd>Esc</kbd></td><td>Start</td></tr>
+      </table>
+      <p class="small" style="margin-top:14px"><b>Angle</b> drona sám vyrovnává a s asistencí plynu střed páky drží výšku. <b>Acro</b> je jako skutečné FPV: páka určuje rychlost rotace podle tvých Betaflight rates a plyn je ruční. Simulace počítá každý motor zvlášť: otáčky, tah, reakční moment vrtulí, odpor vzduchu, efekt země, prop wash při klesání do vlastního proudu vzduchu, vítr s turbulencemi a pokles napětí baterie. Památku objevíš, když proletíš do 350 m od ní.</p>
+    </div>
+  </div>
+</div>
+
+<script src="game.js"></script>
+</body>
+</html>
