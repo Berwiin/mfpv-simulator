@@ -1,18 +1,30 @@
 # Sestaví MFPV Simulator pro Windows a macOS a přidá soubory k vydání (release).
 # Spouští se při zveřejnění vydání (Releases, Draft a new release, tag v1.1.0 apod.)
-# nebo ručně v záložce Actions (pak jsou soubory ke stažení jako artefakt běhu).
+# nebo ručně v záložce Actions (Run workflow): s vyplněným tagem se soubory přidají k tomu vydání,
+# bez tagu jsou ke stažení jako artefakt běhu.
 name: Build
 
 on:
   release:
     types: [published]
   workflow_dispatch:
+    inputs:
+      platform:
+        description: "Platforma"
+        type: choice
+        options: [all, windows, mac]
+        default: all
+      tag:
+        description: "Tag vydání, ke kterému přidat soubory (např. v1.1.0), prázdné = jen artefakt"
+        required: false
+        default: ""
 
 permissions:
   contents: write
 
 jobs:
   windows:
+    if: github.event_name == 'release' || inputs.platform != 'mac'
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -33,17 +45,21 @@ jobs:
             dist/*.exe
             dist/*.zip
       - name: Vydání
-        if: github.event_name == 'release'
+        if: github.event_name == 'release' || inputs.tag != ''
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ github.event.release.tag_name }}
+          tag_name: ${{ github.event.release.tag_name || inputs.tag }}
           files: |
             dist/MFPV-Simulator-Setup-*.exe
             dist/MFPV-Simulator-*-portable.exe
             dist/MFPV-Simulator-win-x64.zip
 
   mac:
-    runs-on: macos-latest
+    if: github.event_name == 'release' || inputs.platform != 'windows'
+    # Intel runner: na Apple Silicon runnery bývá u GitHubu dlouhá fronta; electron-builder
+    # z něj postaví arm64 i x64
+    runs-on: macos-15-intel
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -66,10 +82,10 @@ jobs:
             dist/*.dmg
             dist/*-mac-*.zip
       - name: Vydání
-        if: github.event_name == 'release'
+        if: github.event_name == 'release' || inputs.tag != ''
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ github.event.release.tag_name }}
+          tag_name: ${{ github.event.release.tag_name || inputs.tag }}
           files: |
             dist/*.dmg
             dist/*-mac-*.zip
