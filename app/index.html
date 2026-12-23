@@ -89,6 +89,9 @@ kbd{font:600 13px var(--hud);background:rgba(255,255,255,.1);border:1px solid va
 .fig canvas{position:absolute;inset:0;width:100%;height:100%}
 .legend{display:flex;gap:14px;font:600 13px var(--hud);margin-top:6px}.legend i{display:inline-block;width:14px;height:3px;margin-right:6px;vertical-align:middle}
 .maxr{font:600 22px var(--hud)}
+.kofi{display:block;max-width:760px;border-radius:14px;overflow:hidden;margin:4px 0 14px}.kofi img{display:block;width:100%;height:auto}
+.kofi:focus-visible{outline:2px solid #ffb21e;outline-offset:3px}
+.cup{display:inline-flex;align-items:center;gap:8px;color:#ffb21e;font:600 14px var(--hud);text-decoration:none;min-height:44px}.cup svg{width:22px;height:22px}.cup:hover{text-decoration:underline}
 @media(max-width:600px){#hud{font-size:16px}}
 @media(prefers-reduced-motion:reduce){#toast{transition:none}.blink{animation:none}}
 </style>
@@ -123,6 +126,7 @@ kbd{font:600 13px var(--hud);background:rgba(255,255,255,.1);border:1px solid va
         <div class="row"><button class="pri" type="submit">Vzlétnout</button><button type="button" id="bDemo">Zkušební let bez mapy</button></div>
         <div class="err" id="eStart"></div>
         <p class="small">Token zůstává jen na tvém počítači. Nejlepší je hrát s FPV vysílačkou přes USB (režim Joystick) nebo s gamepadem.</p>
+        <a class="cup" href="https://ko-fi.com/martinfilip" target="_blank" rel="noopener"><svg viewBox="0 0 22 22" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="9.5" width="12" height="10" rx="3" fill="currentColor" stroke="none"/><path d="M16 11.5h1.5a2.7 2.7 0 0 1 0 5.4H16"/><path stroke-width="1.6" d="M8 3c-1.2 1.5 1.2 2.3 0 4M12 3c-1.2 1.5 1.2 2.3 0 4"/></g></svg>Hra je zdarma. Podpoř ji na Ko-fi</a>
       </form>
       <div>
         <h2>Zdarma přes Cesium ion</h2>
@@ -150,6 +154,7 @@ kbd{font:600 13px var(--hud);background:rgba(255,255,255,.1);border:1px solid va
       <button role="tab" data-t="tBF" aria-selected="false">Betaflight</button>
       <button role="tab" data-t="tPad" aria-selected="false">Ovladač</button>
       <button role="tab" data-t="tHelp" aria-selected="false">Ovládání</button>
+      <button role="tab" data-t="tKofi" aria-selected="false">Podpořit</button>
     </div>
     <div class="pane" id="tPlaces">
       <p class="small" id="pCount"></p>
@@ -192,6 +197,10 @@ kbd{font:600 13px var(--hud);background:rgba(255,255,255,.1);border:1px solid va
       <table><thead><tr><th>Kanál</th><th>Osa</th><th>Obrátit</th><th>Hodnota</th></tr></thead><tbody id="padMap"></tbody></table>
       <h3>Všechny osy ovladače</h3>
       <div id="padAxes" class="small"></div>
+    </div>
+    <div class="pane" id="tKofi" hidden>
+      <a class="kofi" href="https://ko-fi.com/martinfilip" target="_blank" rel="noopener"><img src="kofi.svg" alt="Tenhle projekt pohání kafe. Podpoř ho na Ko-fi, ko-fi.com/martinfilip"></a>
+      <p class="small" style="max-width:62ch">MFPV Simulator je zdarma pro všechny. Jestli tě létání baví, můžeš mi koupit kafe: namiř na QR kód telefon, nebo klikni na banner a otevře se Ko-fi v prohlížeči. Pomůže i hvězdička na <a href="https://github.com/Berwiin/mfpv-simulator" target="_blank" rel="noopener">GitHubu</a>.</p>
     </div>
     <div class="pane" id="tHelp" hidden>
       <table>

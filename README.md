@@ -1,8 +1,14 @@
+<div align="center">
+
+<img src="build/icon.png" width="128" alt="">
+
 # MFPV Simulator
 
 FPV dronový simulátor nad fotorealistickou 3D Zemí. Létáš nad skutečnými městy z Google Photorealistic 3D Tiles (přes CesiumJS), se skutečnou fyzikou kvadrokoptéry a s Betaflight konfigurací jako na opravdovém dronu.
 
-![Ikona](build/icon.png)
+### [Stáhnout pro Windows](https://github.com/Berwiin/mfpv-simulator/releases/latest) &nbsp;|&nbsp; [Co potřebuješ](#co-potřebuješ) &nbsp;|&nbsp; [Betaflight](#betaflight-konfigurace) &nbsp;|&nbsp; [Podpořit](https://ko-fi.com/martinfilip)
+
+</div>
 
 ## Stažení pro Windows
 
@@ -85,6 +91,12 @@ Windows instalátor staví GitHub Actions při zveřejnění nového vydání v 
 
 Struktura: `app/physics.js` fyzika a letový kontrolér (bez závislostí), `app/audio.js` zvukový engine, `app/game.js` hra, Cesium a menu, `main.js` okno Electronu.
 
+## Podpoř projekt
+
+<p align="center"><a href="https://ko-fi.com/martinfilip"><img src="docs/img/kofi.svg" width="760" alt="Tenhle projekt pohání kafe. Podpoř ho na Ko-fi, ko-fi.com/martinfilip"></a></p>
+
+Stejný QR kód je i ve hře: *Menu, Podpořit*. Namiř na obrazovku telefon. Pomůže i hvězdička na GitHubu nebo zpráva, jak se ti létalo.
+
 ## Licence
 
-Kód je pod licencí MIT. CesiumJS je pod licencí Apache 2.0, písma Chakra Petch a Inter pod SIL Open Font License. Mapová data patří Googlu a jeho dodavatelům a řídí se podmínkami Google Maps Platform a Cesium ion.
+Kód je pod licencí MIT. CesiumJS je pod licencí Apache 2.0, písma Chakra Petch, Inter a Saira (banner) pod SIL Open Font License. Mapová data patří Googlu a jeho dodavatelům a řídí se podmínkami Google Maps Platform a Cesium ion.
