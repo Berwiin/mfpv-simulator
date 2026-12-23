@@ -1,7 +1,7 @@
-# Sestaví Windows instalátor a portable verzi a přidá je k vydání (release).
-# Spouští se při zveřejnění vydání (Releases, Draft a new release, tag v1.0.0 apod.)
+# Sestaví MFPV Simulator pro Windows a macOS a přidá soubory k vydání (release).
+# Spouští se při zveřejnění vydání (Releases, Draft a new release, tag v1.1.0 apod.)
 # nebo ručně v záložce Actions (pak jsou soubory ke stažení jako artefakt běhu).
-name: Windows build
+name: Build
 
 on:
   release:
@@ -41,3 +41,35 @@ jobs:
             dist/MFPV-Simulator-Setup-*.exe
             dist/MFPV-Simulator-*-portable.exe
             dist/MFPV-Simulator-win-x64.zip
+
+  mac:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      # bez certifikátu Apple: aplikace je podepsaná ad-hoc (identity "-"), takže na Apple Silicon jde spustit
+      - run: npx electron-builder --mac dmg zip --arm64 --x64 --publish never
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+      - name: Kontrola podpisu
+        run: |
+          for app in dist/mac*/*.app; do codesign --verify --deep --verbose=2 "$app"; done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MFPV-Simulator-macOS
+          path: |
+            dist/*.dmg
+            dist/*-mac-*.zip
+      - name: Vydání
+        if: github.event_name == 'release'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.event.release.tag_name }}
+          files: |
+            dist/*.dmg
+            dist/*-mac-*.zip

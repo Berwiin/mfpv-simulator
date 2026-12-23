@@ -1,6 +1,6 @@
 """Ko-fi banner pro README a hru, ve stejném designu jako M-powerplay-FX. Text jako křivky, aby vypadal všude stejně.
 použití: python3 assets/kofi.py složka_se_saira_woff2   potřebuje: fonttools brotli segno
-zapíše bannery a tlačítka v angličtině a češtině do docs/img a český banner do app/kofi.svg. Písmo Saira (SIL Open Font License 1.1)."""
+zapíše bannery a tlačítka v angličtině a češtině do docs/img (README) a do app (záložka Podpořit ve hře). Písmo Saira (SIL Open Font License 1.1)."""
 import sys, os, glob, segno
 from fontTools.ttLib import TTFont
 from fontTools.varLib.instancer import instantiateVariableFont
@@ -61,8 +61,10 @@ def button(t):  # samostatné tlačítko (stejná žlutá lišta jako v banneru)
         text(t['wide'], 52, 36, 21, '#101318', 700), '<path d="M330 20l8 8-8 8" fill="none" stroke="#101318" stroke-width="3"/>', '</svg>'])
 
 root = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
-OUT = {'docs/img/kofi.svg': banner(LANG['en']), 'docs/img/kofi-cs.svg': banner(LANG['cs']), 'app/kofi.svg': banner(LANG['cs']),
-       'docs/img/kofi-button.svg': button(LANG['en']), 'docs/img/kofi-button-cs.svg': button(LANG['cs'])}
+OUT = {'docs/img/kofi.svg': banner(LANG['en']), 'docs/img/kofi-cs.svg': banner(LANG['cs']),
+       'docs/img/kofi-button.svg': button(LANG['en']), 'docs/img/kofi-button-cs.svg': button(LANG['cs']),
+       'app/kofi.svg': banner(LANG['cs']), 'app/kofi-en.svg': banner(LANG['en']),
+       'app/kofi-button.svg': button(LANG['cs']), 'app/kofi-button-en.svg': button(LANG['en'])}
 for p, svg in OUT.items():
     os.makedirs(os.path.dirname(os.path.join(root, p)), exist_ok=True)
     open(os.path.join(root, p), 'w').write(svg)

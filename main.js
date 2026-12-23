@@ -1,4 +1,4 @@
-// MFPV Simulator: okno aplikace pro Windows (Electron)
+// MFPV Simulator: okno aplikace pro Windows a macOS (Electron)
 const { app, BrowserWindow, Menu, shell } = require("electron");
 const path = require("path");
 
@@ -13,7 +13,15 @@ function createWindow() {
     autoHideMenuBar: true,
     webPreferences: { backgroundThrottling: false, contextIsolation: true, sandbox: true }
   });
-  Menu.setApplicationMenu(null);
+  // na Macu potřebuje aplikace menu kvůli Cmd+Q, Cmd+H a celé obrazovce, na Windows je bez menu
+  if (process.platform === "darwin") {
+    Menu.setApplicationMenu(Menu.buildFromTemplate([
+      { role: "appMenu" },
+      { role: "editMenu" },
+      { label: "View", submenu: [{ role: "togglefullscreen" }, { role: "reload" }, { role: "toggleDevTools" }] },
+      { role: "windowMenu" }
+    ]));
+  } else Menu.setApplicationMenu(null);
   win.loadFile(path.join(__dirname, "app", "index.html"));
   // odkazy (registrace Cesium ion apod.) se otevřou v normálním prohlížeči
   win.webContents.setWindowOpenHandler(({ url }) => {
