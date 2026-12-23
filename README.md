@@ -97,9 +97,11 @@ Kód je pod licencí MIT. CesiumJS je pod licencí Apache 2.0, písma Chakra Pet
 
 ## Podpoř projekt
 
-<p align="center"><a href="https://ko-fi.com/martinfilip"><img src="docs/img/kofi.svg" width="760" alt="Tenhle projekt pohání kafe. Podpoř ho na Ko-fi, ko-fi.com/martinfilip"></a></p>
+<p align="center"><a href="https://ko-fi.com/martinfilip"><img src="docs/img/kofi.svg" width="760" alt="This project runs on coffee. Support it on Ko-fi, ko-fi.com/martinfilip"></a></p>
 
-<p align="center"><a href="https://ko-fi.com/martinfilip"><img src="docs/img/kofi-button.svg" width="360" alt="Podpoř mě na Ko-fi"></a><br><a href="https://ko-fi.com/martinfilip">ko-fi.com/martinfilip</a></p>
+<p align="center"><a href="https://ko-fi.com/martinfilip"><img src="docs/img/kofi-cs.svg" width="760" alt="Tenhle projekt běží na kávě. Podpoř ho na Ko-fi, ko-fi.com/martinfilip"></a></p>
+
+<p align="center"><a href="https://ko-fi.com/martinfilip"><img src="docs/img/kofi-button.svg" width="330" alt="Support me on Ko-fi"></a>&nbsp;&nbsp;<a href="https://ko-fi.com/martinfilip"><img src="docs/img/kofi-button-cs.svg" width="330" alt="Podpoř mě na Ko-fi"></a><br><a href="https://ko-fi.com/martinfilip">ko-fi.com/martinfilip</a></p>
 
 Klikni na banner nebo na tlačítko, nebo namiř telefon na QR kód. Stejný QR kód je i ve hře: *Menu, Podpořit*.
 

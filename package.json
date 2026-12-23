@@ -1,7 +1,7 @@
 {
   "name": "mfpv-simulator",
   "productName": "MFPV Simulator",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "FPV dronový simulátor nad fotorealistickou 3D Zemí (Google Photorealistic 3D Tiles přes CesiumJS) s Betaflight rates a PID",
   "main": "main.js",
   "author": "Berwiin",
