@@ -55,3 +55,9 @@ for p in ('docs/img/kofi.svg', 'app/kofi.svg'):
     os.makedirs(os.path.dirname(os.path.join(root, p)), exist_ok=True)
     open(os.path.join(root, p), 'w').write('\n'.join(o))
 print(sum(map(len, o)) >> 10, 'KB')
+# samostatné tlačítko (stejná žlutá lišta jako v banneru) pro odkaz v README
+b = ['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 56" width="360" height="56" role="img" aria-label="Podpoř mě na Ko-fi">',
+     '<rect width="360" height="56" rx="10" fill="#ffb21e"/>', cup(14, 14, 1.2, '#101318'),
+     text('Podpoř mě na Ko-fi', 52, 36, 21, '#101318', 700),
+     '<path d="M330 20l8 8-8 8" fill="none" stroke="#101318" stroke-width="3"/>', '</svg>']
+open(os.path.join(root, 'docs/img/kofi-button.svg'), 'w').write('\n'.join(b))

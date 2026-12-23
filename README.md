@@ -91,12 +91,18 @@ Windows instalátor staví GitHub Actions při zveřejnění nového vydání v 
 
 Struktura: `app/physics.js` fyzika a letový kontrolér (bez závislostí), `app/audio.js` zvukový engine, `app/game.js` hra, Cesium a menu, `main.js` okno Electronu.
 
+## Licence
+
+Kód je pod licencí MIT. CesiumJS je pod licencí Apache 2.0, písma Chakra Petch, Inter a Saira (banner) pod SIL Open Font License. Mapová data patří Googlu a jeho dodavatelům a řídí se podmínkami Google Maps Platform a Cesium ion.
+
 ## Podpoř projekt
 
 <p align="center"><a href="https://ko-fi.com/martinfilip"><img src="docs/img/kofi.svg" width="760" alt="Tenhle projekt pohání kafe. Podpoř ho na Ko-fi, ko-fi.com/martinfilip"></a></p>
 
-Stejný QR kód je i ve hře: *Menu, Podpořit*. Namiř na obrazovku telefon. Pomůže i hvězdička na GitHubu nebo zpráva, jak se ti létalo.
+<p align="center"><a href="https://ko-fi.com/martinfilip"><img src="docs/img/kofi-button.svg" width="360" alt="Podpoř mě na Ko-fi"></a><br><a href="https://ko-fi.com/martinfilip">ko-fi.com/martinfilip</a></p>
 
-## Licence
+Klikni na banner nebo na tlačítko, nebo namiř telefon na QR kód. Stejný QR kód je i ve hře: *Menu, Podpořit*.
 
-Kód je pod licencí MIT. CesiumJS je pod licencí Apache 2.0, písma Chakra Petch, Inter a Saira (banner) pod SIL Open Font License. Mapová data patří Googlu a jeho dodavatelům a řídí se podmínkami Google Maps Platform a Cesium ion.
+<p align="center"><a href="https://github.com/Berwiin/mfpv-simulator/stargazers"><img src="https://img.shields.io/github/stars/Berwiin/mfpv-simulator?style=for-the-badge&logo=github&label=Star&color=ffb21e&labelColor=161b26" alt="Dej hvězdičku na GitHubu"></a></p>
+
+<p align="center"><b>A star on GitHub helps too.</b></p>
