@@ -35,8 +35,9 @@
   }
   function gauss() { let u = 0, v = 0; while (!u) u = Math.random(); while (!v) v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
 
-  // ---------- baterie: napětí článku podle nabití ----------
-  const OCV = [[0, 3.30], [0.05, 3.50], [0.15, 3.65], [0.3, 3.73], [0.5, 3.80], [0.7, 3.90], [0.85, 4.02], [1, 4.20]];
+  // ---------- baterie LiPo: napětí článku naprázdno podle nabití (změřená křivka typického LiPo) ----------
+  const OCV = [[0, 3.27], [0.03, 3.45], [0.08, 3.55], [0.15, 3.63], [0.25, 3.69], [0.35, 3.73], [0.45, 3.77], [0.55, 3.81],
+    [0.65, 3.86], [0.75, 3.93], [0.85, 4.02], [0.93, 4.10], [1, 4.20]];
   function ocv(soc) {
     for (let i = 1; i < OCV.length; i++) if (soc <= OCV[i][0]) {
       const [a, va] = OCV[i - 1], [b, vb] = OCV[i];
@@ -46,12 +47,13 @@
   }
 
   // ---------- předvolby dronů ----------
+  // capAh = kapacita baterie, typické sady pro daný dron
   const PRESETS = {
-    whoop: {name: "Cinewhoop 3\" (0,35 kg)", mass: 0.35, twr: 5, cells: 4},
-    freestyle: {name: "Freestyle 5\" (0,65 kg)", mass: 0.65, twr: 8, cells: 6},
-    heavy: {name: "Těžký FPV (1,5 kg)", mass: 1.5, twr: 4, cells: 6},
-    longrange: {name: "Long range 7\" (1,0 kg)", mass: 1.0, twr: 5, cells: 6},
-    lifter: {name: "Cinelifter 8\" (2,8 kg)", mass: 2.8, twr: 2.6, cells: 6}
+    whoop: {name: "Cinewhoop 3\" (0,35 kg)", mass: 0.35, twr: 5, cells: 4, capAh: 0.85},
+    freestyle: {name: "Freestyle 5\" (0,65 kg)", mass: 0.65, twr: 8, cells: 6, capAh: 1.3},
+    heavy: {name: "Těžký FPV (1,5 kg)", mass: 1.5, twr: 5.5, cells: 6, capAh: 2.2},
+    longrange: {name: "Long range 7\" (1,0 kg)", mass: 1.0, twr: 5, cells: 6, capAh: 3.0},
+    lifter: {name: "Cinelifter 8\" (2,8 kg)", mass: 2.8, twr: 3, cells: 6, capAh: 5.0}
   };
 
   // ---------- konstrukce dronu ----------
@@ -70,8 +72,9 @@
       kH: 0.012,                                          // odpor rotorů do strany (N na N tahu na m/s)
       propR: 0.0635 * s,
       wMax0: rpmMax * Math.PI / 30,
-      capAh: 1.3 * m / 0.65,                              // kapacita baterie roste s velikostí
-      Rint: 0.008 * (o.cells || 6) / Math.max(0.5, m / 0.65),
+      capAh: o.capAh || 1.3 * m / 0.65,                   // kapacita baterie
+      // vnitřní odpor článku: 1300 mAh LiPo kolem 5,5 mΩ, větší sada má odpor menší
+      r0: 0.0055 * 1.3 / (o.capAh || 1.3 * m / 0.65),
       // motory: FR, FL, RR, RL; dir +1 = vrtule se točí proti směru hodinek při pohledu shora
       mot: [[a, -a, -1], [a, a, 1], [-a, -a, 1], [-a, a, -1]]
     };
@@ -85,7 +88,7 @@
     d.q = qaxis([0, 0, 1], Math.PI / 2 - headingRad);
     const hover = Math.sqrt(d.m * G / 4 / d.Tmax);
     d.om = [0, 1, 2, 3].map(() => hover * d.wMax0);
-    d.soc = 1; d.vCell = 4.2; d.amps = 0; d.mAh = 0;
+    d.soc = 1; d.vCell = 4.2; d.vRest = 4.2; d.amps = 0; d.mAh = 0; d.v1 = 0; d.ampsAvg = 0; d.watts = 0;
     d.iErr = [0, 0, 0]; d.vzI = 0; d.wdPrev = null;
     d.pwN = [lpNoise(0.025), lpNoise(0.025), lpNoise(0.04)]; d.pw = 0;
     d.turb = [lpNoise(1.4), lpNoise(1.4), lpNoise(0.9)];
@@ -100,14 +103,17 @@
   }
   const vbat = d => d.vCell * d.cells;
   const wMaxNow = d => d.wMax0 * clamp(d.vCell / 4.2, 0, 1.02);
+  // zbývající čas letu v minutách při průměrném odběru (do 20 % kapacity)
+  const flightLeft = d => d.ampsAvg > 0.5 ? Math.max(0, d.soc - 0.2) * d.capAh / d.ampsAvg * 60 : null;
 
   // ---------- Betaflight konfigurace ----------
-  // Výchozí hodnoty odpovídají Betaflightu 4.5 (rates typu ACTUAL, PID 5" dronu).
+  // PID jako Betaflight 4.5 pro 5" dron. Rates jsou měkčí než v Betaflightu (70 / 670), aby se dalo létat
+  // i s gamepadem: střed 20 °/s, max 500 °/s, expo 0,30. Přesné rates Betaflightu jsou v předvolbách.
   const BF_DEFAULT = {
     ratesType: "ACTUAL",
-    rates: {roll: {rc: 7, sr: 67, ex: 0}, pitch: {rc: 7, sr: 67, ex: 0}, yaw: {rc: 7, sr: 67, ex: 0}},
+    rates: {roll: {rc: 2, sr: 50, ex: 30}, pitch: {rc: 2, sr: 50, ex: 30}, yaw: {rc: 3, sr: 35, ex: 20}},
     pid: {roll: {p: 45, i: 80, d: 30, f: 120}, pitch: {p: 47, i: 84, d: 34, f: 125}, yaw: {p: 45, i: 80, d: 0, f: 120}},
-    thrMid: 50, thrExpo: 0, thrLimit: 100, idle: 5.5, angleLimit: 55
+    thrMid: 50, thrExpo: 0, thrLimit: 100, idle: 5.5, angleLimit: 45
   };
   // Přesné vzorce z Betaflightu (src/main/fc/rc.c). x = výchylka páky -1..1, výsledek °/s.
   function bfRate(x, r, type) {
@@ -189,7 +195,7 @@
     const att = attitude(d);
     let wd;
     if (cfg.mode === "angle") {
-      const maxA = bf.angleLimit * DEG, k = 7;
+      const maxA = bf.angleLimit * DEG, k = 6;
       wd = [clamp(k * (inp.roll * maxA - att.roll), -6, 6), clamp(k * (inp.pitch * maxA - att.pitch), -6, 6),
         -bfRate(inp.yaw, bf.rates.yaw, bf.ratesType) * DEG * 0.5];
     } else {
@@ -215,10 +221,11 @@
     // kolektivní tah
     let Tc;
     if (cfg.mode === "angle" && cfg.assist) {
-      const vzT = inp.s > 0 ? inp.s * 10 : inp.s * 5;
+      // asistence: páka plynu určuje rychlost stoupání (až 16 m/s) a klesání (až 9 m/s)
+      const vzT = inp.s > 0 ? inp.s * 16 : inp.s * 9;
       const e = vzT - d.v[2];
-      d.vzI = clamp(d.vzI + e * dt, -3, 3);
-      Tc = d.m * (G + 3.0 * e + 1.2 * d.vzI) / Math.max(0.45, att.up[2]);
+      d.vzI = clamp(d.vzI + e * dt, -4, 4);
+      Tc = d.m * (G + 6.0 * e + 2.0 * d.vzI) / Math.max(0.45, att.up[2]);
     } else {
       const u = bfThrottle(clamp(inp.raw, 0, 1), bf);
       Tc = 4 * d.Tmax * u * u;
@@ -290,17 +297,26 @@
     const wm = len(d.w);
     if (wm > 1e-9) d.q = qnorm(qmul(d.q, qaxis(d.w, wm * dt)));
     for (let k = 0; k < 3; k++) { d.v[k] += acc[k] * dt; d.p[k] += d.v[k] * dt; }
-    // baterie: elektrický výkon z ideálního indukovaného výkonu, účinnost celé soustavy 30 %
-    let P = 0;
-    for (let i = 0; i < 4; i++) P += Math.pow(Math.max(0, d.T[i]), 1.5) / Math.sqrt(2 * RHO * d.diskA);
-    P = P / 0.30 + 4;
-    const vOc = ocv(d.soc) * d.cells;
-    d.amps = P / Math.max(1, vOc - 2);
+    // baterie: výkon z ideálního indukovaného výkonu vrtulí. Účinnost soustavy (vrtule, motor, ESC) klesá
+    // při velké zátěži, protože motory se zahřívají. K tomu letový kontrolér, kamera a vysílač videa.
+    let P = 0, load = 0;
+    for (let i = 0; i < 4; i++) { P += Math.pow(Math.max(0, d.T[i]), 1.5) / Math.sqrt(2 * RHO * d.diskA); load += d.T[i] / d.Tmax / 4; }
+    const eta = clamp(0.48 - 0.14 * load * load, 0.3, 0.5);
+    P = P / eta + 4.5;
+    // model článku: napětí naprázdno, vnitřní odpor (roste u prázdné baterie) a polarizace, která se po
+    // ubrání plynu během pár sekund vrátí. Proto napětí při plném plynu spadne a pak se zase zvedne.
+    const vOcCell = ocv(d.soc), r0 = d.r0 * (1 + 1.6 * Math.pow(1 - d.soc, 3)), r1 = d.r0 * 0.7;
+    const vTermPrev = Math.max(2.5, d.vCell) * d.cells;
+    d.amps = P / vTermPrev;
+    d.v1 += (d.amps * r1 - d.v1) * Math.min(1, dt / 12);
+    d.vCell = Math.max(2.8, vOcCell - d.amps * r0 - d.v1);
+    d.vRest = vOcCell;
+    d.watts = d.amps * d.vCell * d.cells;
+    d.ampsAvg += (d.amps - d.ampsAvg) * Math.min(1, dt / 20);
     if (env.battery) {
       d.soc = Math.max(0, d.soc - d.amps * dt / 3600 / d.capAh);
       d.mAh += d.amps * dt / 3.6;
     }
-    d.vCell = Math.max(2.8, (vOc - d.amps * d.Rint) / d.cells);
     d.wind = wind;
     return acc;
   }
@@ -338,6 +354,6 @@
     };
   }
 
-  const API = {G, PRESETS, BF_DEFAULT, bfRate, bfThrottle, parseBetaflight, makeDrone, reset, step, groundContact, attitude, vbat, soundState, qrot, qinvrot, qmul, qaxis, qnorm, rateCurve};
+  const API = {G, PRESETS, BF_DEFAULT, flightLeft, ocv, bfRate, bfThrottle, parseBetaflight, makeDrone, reset, step, groundContact, attitude, vbat, soundState, qrot, qinvrot, qmul, qaxis, qnorm, rateCurve};
   if (typeof module !== "undefined" && module.exports) module.exports = API; else root.MFPV = API;
 })(typeof window !== "undefined" ? window : globalThis);

@@ -1,9 +1,41 @@
 // MFPV Simulator: okno aplikace pro Windows a macOS (Electron)
-const { app, BrowserWindow, Menu, shell } = require("electron");
-const path = require("path");
+const { app, BrowserWindow, Menu, shell, protocol, net, session, ipcMain } = require("electron");
+const path = require("path"), fs = require("fs");
+const { TileCache } = require("./tilecache");
 
 app.commandLine.appendSwitch("ignore-gpu-blocklist");
 app.commandLine.appendSwitch("enable-gpu-rasterization");
+app.commandLine.appendSwitch("force_high_performance_gpu"); // notebooky se dvěma grafikami: výkonná karta
+app.commandLine.appendSwitch("disable-renderer-backgrounding");
+
+let cache = null;
+const cfgFile = () => path.join(app.getPath("userData"), "cache-settings.json");
+const readCfg = () => { try { return JSON.parse(fs.readFileSync(cfgFile(), "utf8")); } catch (e) { return {}; } };
+const writeCfg = c => { try { fs.writeFileSync(cfgFile(), JSON.stringify(c)); } catch (e) {} };
+
+// síť mimo mezipaměť; extra = hlavičky pro ověření přes ETag
+function fetchNet(req, extra) {
+  if (!extra) return net.fetch(req, { bypassCustomProtocolHandlers: true });
+  const h = new Headers(req.headers);
+  for (const k in extra) h.set(k, extra[k]);
+  return net.fetch(req.url, { method: "GET", headers: h, bypassCustomProtocolHandlers: true });
+}
+
+function setupCache() {
+  const c = readCfg();
+  cache = new TileCache(path.join(app.getPath("userData"), "tilecache"), { limitMB: c.limitMB || 4096, enabled: c.enabled !== false });
+  // všechny https požadavky jdou přes mezipaměť; ukládají se jen dlaždice Googlu, ostatní projde beze změny
+  session.defaultSession.protocol.handle("https", req => cache.handle(req, fetchNet).catch(() => fetchNet(req)));
+  ipcMain.handle("cache:info", () => cache.info());
+  ipcMain.handle("cache:clear", () => cache.clear().then(() => cache.info()));
+  ipcMain.handle("cache:set", (e, o) => {
+    const cur = readCfg();
+    if (o && typeof o.enabled === "boolean") { cache.enabled = o.enabled; cur.enabled = o.enabled; }
+    if (o && Number.isFinite(o.limitMB)) { cur.limitMB = Math.max(256, Math.min(51200, o.limitMB)); cache.limit = cur.limitMB * 1048576; cache.evict(); }
+    writeCfg(cur);
+    return cache.info();
+  });
+}
 
 function createWindow() {
   const win = new BrowserWindow({
@@ -11,7 +43,7 @@ function createWindow() {
     backgroundColor: "#0b0f0e", title: "MFPV Simulator",
     icon: path.join(__dirname, "app", "icon.png"),
     autoHideMenuBar: true,
-    webPreferences: { backgroundThrottling: false, contextIsolation: true, sandbox: true }
+    webPreferences: { backgroundThrottling: false, contextIsolation: true, sandbox: true, preload: path.join(__dirname, "preload.js") }
   });
   // na Macu potřebuje aplikace menu kvůli Cmd+Q, Cmd+H a celé obrazovce, na Windows je bez menu
   if (process.platform === "darwin") {
@@ -23,7 +55,7 @@ function createWindow() {
     ]));
   } else Menu.setApplicationMenu(null);
   win.loadFile(path.join(__dirname, "app", "index.html"));
-  // odkazy (registrace Cesium ion apod.) se otevřou v normálním prohlížeči
+  // odkazy (registrace Cesium ion, Google Cloud apod.) se otevřou v normálním prohlížeči
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (/^https:\/\//.test(url)) shell.openExternal(url);
     return { action: "deny" };
@@ -36,5 +68,5 @@ function createWindow() {
   });
 }
 
-app.whenReady().then(createWindow);
+app.whenReady().then(() => { setupCache(); createWindow(); });
 app.on("window-all-closed", () => app.quit());
