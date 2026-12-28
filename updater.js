@@ -47,7 +47,8 @@ async function check(fetchJson, current, mode, arch) {
   const version = String(r.tag_name || "").replace(/^v/, "");
   const asset = pickAsset(r.assets, mode, arch);
   return {
-    current, version, available: !!version && cmpVer(version, current) > 0,
+    current, version, // dokud GitHub soubory teprve sestavuje, verze se ještě nenabízí
+    available: !!version && cmpVer(version, current) > 0 && (!mode || !!asset),
     notes: notesText(r.body), title: r.name || version, url: r.html_url,
     asset: asset ? {name: asset.name, size: asset.size, url: asset.browser_download_url, digest: asset.digest || null} : null
   };

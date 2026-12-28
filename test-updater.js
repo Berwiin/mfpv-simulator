@@ -21,6 +21,7 @@ const U = require("./updater.js");
   let r = await U.check(async () => rel, "1.2.0", "setup", "x64");
   assert.ok(r.available); assert.strictEqual(r.version, "1.3.0"); assert.strictEqual(r.asset.name, "MFPV-Simulator-Setup-1.3.0.exe");
   r = await U.check(async () => rel, "1.3.0", "setup", "x64"); assert.ok(!r.available);
+  r = await U.check(async () => Object.assign({}, rel, {assets: []}), "1.2.0", "setup", "x64"); assert.ok(!r.available);
   // stažení s ověřením otisku
   const data = Buffer.alloc(300000, 7), good = "sha256:" + crypto.createHash("sha256").update(data).digest("hex");
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "mfpvu-")), dest = path.join(dir, "Setup.exe");
