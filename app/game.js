@@ -1,6 +1,6 @@
 // MFPV Simulator: herní smyčka, Cesium, ovládání, OSD a menu.
 {
-const C = window.Cesium, M = window.MFPV, I = window.I18N;
+const C = window.Cesium, M = window.MFPV, I = window.I18N, NAT = window.mfpvNative;
 const $ = id => document.getElementById(id);
 const DEG = Math.PI / 180;
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
@@ -73,7 +73,7 @@ const DEF_BINDS = {reset:{pad:{t:"b", i:1}, key:"KeyR"}, unstuck:{pad:null, key:
   video:{pad:null, key:"KeyV"}, menu:{pad:{t:"b", i:9}, key:null}};
 const DEF = {v:2, src:"google", area:900, mode:"angle", assist:true, god:true, coll:true, preset:"heavy", mass:1.5, twr:5.5,
   battery:false, units:"metric", wind:3, windDir:250, turb:true, camTilt:20, fov:110, video:"digital", sound:true, vol:0.6, view:"fpv",
-  quality:16, farLod:24, farKm:40, mem:3072, res:100, skipLod:true,
+  quality:16, farLod:24, farKm:40, mem:3072, res:100, skipLod:true, updAuto:true,
   pad:{type:"rc", thr:{a:2, i:false}, yaw:{a:3, i:false}, pitch:{a:1, i:false}, roll:{a:0, i:false}, cal:{}},
   binds:clone(DEF_BINDS), bf:clone(M.BF_DEFAULT)};
 const saved = store.get("settings", {});
@@ -455,6 +455,7 @@ const keys = new Set();
 const kb = {roll:0, pitch:0, yaw:0, s:0};
 const keyName = c => !c ? "" : c.startsWith("Key") ? c.slice(3) : c.startsWith("Digit") ? c.slice(5) : ({Escape:"Esc", Space:t("space"), ArrowUp:"↑", ArrowDown:"↓", ArrowLeft:"←", ArrowRight:"→", Backquote:"`"}[c] || c);
 addEventListener("keydown", e => {
+  if (!$("upd").hidden) { if (e.code === "Escape" && !updBusy) { e.preventDefault(); $("upd").hidden = true; } return; }
   if (listen && listen.kind === "act") { // přiřazení klávesy
     e.preventDefault();
     if (e.code !== "Escape") S.binds[listen.a].key = e.code;
@@ -868,7 +869,8 @@ function buildSets() {
     `<h3>${esc(t("grpMap"))}</h3>` + G("map") +
     `<div class="fld"><span class="lbl">${esc(t("loading"))}</span>${chk("sSkip", S.skipLod, t("cSkipLod"))}<span class="small">${esc(t("mapHelp"))}</span></div>` +
     (nat ? `<div class="fld"><span class="lbl">${esc(t("cacheTitle"))}</span>${chk("sCache", true, t("cCache"))}<label for="sCacheLim" class="small">${esc(t("cacheLimit"))} <span class="val" id="vCacheLim"></span></label><input type="range" id="sCacheLim" min="1" max="40" step="1" value="4"><span class="small" id="cacheInfo"></span><div class="row"><button id="sCacheClear" class="sm">${esc(t("cacheClear"))}</button></div><span class="small">${esc(t("cacheHelp"))}</span></div>` : "") +
-    `<div class="fld"><span class="lbl">${esc(t("progress"))}</span><button id="sReset">${esc(t("resetPlaces"))}</button></div>`;
+    `<div class="fld"><span class="lbl">${esc(t("progress"))}</span><button id="sReset">${esc(t("resetPlaces"))}</button></div>` +
+    (NAT && NAT.updCheck ? `<h3>${esc(t("grpApp"))}</h3><div class="fld"><span class="lbl" id="appVer"></span>${chk("sUpdAuto", S.updAuto, t("updAuto"))}<div class="row"><button id="sUpdCheck" class="sm">${esc(t("updCheck"))}</button></div><span class="small" id="updInfo" role="status"></span></div>` : "");
   $("setList").querySelectorAll("button[data-m]").forEach(b => b.addEventListener("click", () => setMode(b.dataset.m)));
   const bind = (id, key, after, inv) => $(id).addEventListener("change", e => { const v = e.target.type === "checkbox" ? e.target.checked : e.target.value; S[key] = inv ? !v : v; saveS(); if (after) after(); });
   bind("sAssist", "assist"); bind("sGod", "god"); bind("sInf", "battery", null, true); bind("sTurb", "turb"); bind("sSound", "sound");
@@ -893,6 +895,11 @@ function buildSets() {
     if (e.target.dataset.sure) { unlocked = new Set(PLACES.filter(p => p.start).map(p => p.id)); store.set("unlocked", [...unlocked]); refreshLabels(); fillStart(); e.target.textContent = t("resetDone"); }
     else { e.target.dataset.sure = 1; e.target.textContent = t("sure"); }
   });
+  if (NAT && NAT.updCheck) {
+    NAT.version().then(v => { $("appVer").textContent = t("appVersion", {v}); }).catch(() => {});
+    $("sUpdAuto").addEventListener("change", e => { S.updAuto = e.target.checked; saveS(); });
+    $("sUpdCheck").addEventListener("click", () => checkUpd(true));
+  }
   if (nat) {
     const show = i => {
       if (!i) return;
@@ -1234,12 +1241,62 @@ function drawDrone(s) {
 
 // ---------- klávesnice: přehled ----------
 function buildKeys() {
+  const uk = keyName(S.binds.unstuck && S.binds.unstuck.key); // popisek na tlačítku Vyprostit podle přiřazené klávesy
+  $("kUnstuck").textContent = uk; $("kUnstuck").hidden = !uk;
   const fixed = [[t("ch_thr"), "<kbd>W</kbd> <kbd>S</kbd>"], [t("ch_yaw"), "<kbd>A</kbd> <kbd>D</kbd>"], [t("ch_pitch"), "<kbd>↑</kbd> <kbd>↓</kbd>"], [t("ch_roll"), "<kbd>←</kbd> <kbd>→</kbd>"]];
   const acts = ACTS.filter(a => S.binds[a] && S.binds[a].key).map(a => [t("act_" + a), `<kbd>${esc(keyName(S.binds[a].key))}</kbd>`]);
   const other = [[t("act_menu"), "<kbd>Esc</kbd> <kbd>M</kbd>"], [t("diag"), "<kbd>F3</kbd>"], [t("fullscreen"), "<kbd>F11</kbd>"]];
   $("keyTable").innerHTML = [...fixed, ...acts, ...other].map(([a, b]) => `<tr><td>${esc(a)}</td><td>${b}</td></tr>`).join("");
   $("quickKeys").innerHTML = [...fixed, ...acts.slice(0, 5)].map(([a, b]) => `${b} ${esc(a.toLowerCase())}`).join(", ");
 }
+
+// ---------- aktualizace ve hře ----------
+let updInfo = null, updBusy = false;
+function showUpd(i) {
+  updInfo = i;
+  $("updTitle").textContent = t("updTitle", {v:i.version});
+  $("updText").textContent = t("updText", {c:i.current});
+  $("updNotes").innerHTML = (i.notes || []).map(n => `<li>${esc(n)}</li>`).join("");
+  $("updStatus").textContent = i.canInstall ? "" : t("updDev");
+  $("updGo").textContent = i.canInstall ? t("updNow") : t("updOpenGh");
+  $("updProgWrap").hidden = true; $("updBar").style.width = "0";
+  ["updGo", "updLater", "updSkip"].forEach(id => { $(id).disabled = false; });
+  $("upd").hidden = false; $("updGo").focus();
+}
+async function checkUpd(manual) {
+  if (!NAT || !NAT.updCheck) return;
+  const info = $("updInfo");
+  if (manual && info) info.textContent = t("updChecking");
+  const i = await NAT.updCheck().catch(e => ({ok:false, error:String(e)}));
+  if (!i.ok) { if (manual && info) info.textContent = t("updErr", {e:i.error}); return; }
+  if (!i.available) { if (manual && info) info.textContent = t("updNone", {v:i.current}); return; }
+  if (manual && info) info.textContent = "";
+  if (!manual && store.get("skipVer", "") === i.version) return;
+  if (!manual && sim.state !== "off") return; // za letu nerušit
+  showUpd(i);
+}
+$("updGo").addEventListener("click", async () => {
+  if (!updInfo) return;
+  if (!updInfo.canInstall) { NAT.updOpen(); return; }
+  updBusy = true;
+  ["updGo", "updLater", "updSkip"].forEach(id => { $(id).disabled = true; });
+  $("updProgWrap").hidden = false;
+  NAT.onUpdProgress(d => {
+    $("updBar").style.width = (d.p * 100).toFixed(1) + "%";
+    $("updStatus").textContent = t("updDl", {p:Math.round(d.p * 100), mb:Math.round(d.got / 1048576)});
+  });
+  const r = await NAT.updInstall().catch(e => ({ok:false, error:String(e)}));
+  updBusy = false;
+  if (!r.ok) {
+    $("updStatus").textContent = t("updFail", {e:r.error});
+    ["updGo", "updLater", "updSkip"].forEach(id => { $(id).disabled = false; });
+  } else if (r.manual) {
+    $("updStatus").textContent = t("updMacManual");
+    $("updLater").disabled = false; $("updLater").textContent = t("close");
+  } else $("updStatus").textContent = t("updRestart");
+});
+$("updLater").addEventListener("click", () => { $("upd").hidden = true; $("updLater").textContent = t("updLater"); });
+$("updSkip").addEventListener("click", () => { if (updInfo) store.set("skipVer", updInfo.version); $("upd").hidden = true; });
 
 // ---------- smyčka menu (běží i bez mapy) ----------
 function uiLoop() {
@@ -1251,6 +1308,7 @@ function uiLoop() {
 applyLang();
 showMain();
 requestAnimationFrame(uiLoop);
+setTimeout(() => { if (S.updAuto !== false) checkUpd(false); }, 2500);
 // testy a ladění
-window.__mfpv = {sim, S, load, get dr() { return dr; }, altitude:() => altitude(), get viewer() { return viewer; }, t, setLang:l => { LANG = l; applyLang(); }};
+window.__mfpv = {sim, S, load, checkUpd, showUpd, get dr() { return dr; }, altitude:() => altitude(), get viewer() { return viewer; }, t, setLang:l => { LANG = l; applyLang(); }};
 }

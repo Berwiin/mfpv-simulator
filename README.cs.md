@@ -8,7 +8,7 @@
 
 FPV dronový simulátor nad fotorealistickou 3D Zemí. Létáš nad skutečnými městy z Google Photorealistic 3D Tiles (přes CesiumJS), se skutečnou fyzikou kvadrokoptéry a s Betaflight konfigurací jako na opravdovém dronu.
 
-### [Stáhnout pro Windows a Mac](https://github.com/Berwiin/mfpv-simulator/releases/latest) &nbsp;|&nbsp; [Klíč k mapám](#klíč-k-mapám-google-nebo-cesium-ion) &nbsp;|&nbsp; [Betaflight](#betaflight-konfigurace) &nbsp;|&nbsp; [Podpořit](https://ko-fi.com/martinfilip)
+### [Stáhnout pro Windows a Mac](https://github.com/TheBerwin/M-FPV-simulator/releases/latest) &nbsp;|&nbsp; [Klíč k mapám](#klíč-k-mapám-google-nebo-cesium-ion) &nbsp;|&nbsp; [Betaflight](#betaflight-konfigurace) &nbsp;|&nbsp; [Podpořit](https://ko-fi.com/martinfilip)
 
 </div>
 
@@ -37,6 +37,16 @@ Otevři dmg a přetáhni **MFPV Simulator** do složky Aplikace. Aplikace není 
 2. Nebo otevři Nastavení systému, Soukromí a zabezpečení, a dole klikni na **Přesto otevřít**.
 3. Kdyby macOS hlásil, že je aplikace poškozená, spusť v Terminálu:
    `xattr -dr com.apple.quarantine "/Applications/MFPV Simulator.app"`
+
+## Aktualizace ve hře
+
+Od verze 1.3.0 se hra při spuštění podívá na GitHub, jestli je nová verze, a ukáže, co je nového. Klikni na **Aktualizovat** a hra stáhne správný soubor, ověří jeho SHA256 otisk z GitHubu a nainstaluje ho:
+
+* Windows instalace: nainstaluje se potichu a hra se sama znovu spustí.
+* Windows portable: nový portable soubor se uloží vedle starého, spustí se a starý se smaže.
+* Mac: aplikace se nahradí novou a znovu spustí. Když nemůže zapisovat do své složky, otevře místo toho stažený dmg.
+
+Verzi jde přeskočit, kontrolu vypnout nebo spustit ručně v Nastavení, Aplikace. Verze 1.2.0 a starší to ještě neumí, takže 1.3.0 si jednou stáhni z Releases.
 
 ## Klíč k mapám: Google nebo Cesium ion
 
@@ -139,14 +149,14 @@ Hra je v 8 jazycích: čeština, angličtina, němčina, slovenština, polština
 ```
 npm install      # stáhne Electron a CesiumJS a zkopíruje ho do app/cesium
 npm start        # spustí hru
-npm test         # testy fyziky a mezipaměti map
+npm test         # testy fyziky, mezipaměti map a aktualizací
 npm run dist     # Windows build (instalátor potřebuje Windows nebo Wine)
 npm run dist:mac # Mac build (jen na Macu)
 ```
 
 Verze pro Windows a Mac staví GitHub Actions při zveřejnění nového vydání v Releases a soubory k němu přiloží.
 
-Struktura: `app/physics.js` fyzika a letový kontrolér (bez závislostí), `app/audio.js` zvukový engine, `app/game.js` hra, Cesium a menu, `app/i18n.js` texty v 8 jazycích, `main.js` okno Electronu, `tilecache.js` mezipaměť map.
+Struktura: `app/physics.js` fyzika a letový kontrolér (bez závislostí), `app/audio.js` zvukový engine, `app/game.js` hra, Cesium a menu, `app/i18n.js` texty v 8 jazycích, `main.js` okno Electronu, `tilecache.js` mezipaměť map, `updater.js` aktualizace ve hře.
 
 ## Licence
 
@@ -160,6 +170,6 @@ Kód je pod licencí MIT. CesiumJS je pod licencí Apache 2.0, písma Chakra Pet
 
 Klikni na banner nebo na tlačítko, nebo namiř telefon na QR kód. Stejný QR kód je i ve hře: *Menu, Podpořit*.
 
-<p align="center"><a href="https://github.com/Berwiin/mfpv-simulator/stargazers"><img src="https://img.shields.io/github/stars/Berwiin/mfpv-simulator?style=for-the-badge&logo=github&label=Star&color=ffb21e&labelColor=161b26" alt="Dej hvězdičku na GitHubu"></a></p>
+<p align="center"><a href="https://github.com/TheBerwin/M-FPV-simulator/stargazers"><img src="https://img.shields.io/github/stars/TheBerwin/M-FPV-simulator?style=for-the-badge&logo=github&label=Star&color=ffb21e&labelColor=161b26" alt="Dej hvězdičku na GitHubu"></a></p>
 
 <p align="center"><b>Pomůže i hvězdička na GitHubu.</b></p>

@@ -313,10 +313,8 @@
     d.vRest = vOcCell;
     d.watts = d.amps * d.vCell * d.cells;
     d.ampsAvg += (d.amps - d.ampsAvg) * Math.min(1, dt / 20);
-    if (env.battery) {
-      d.soc = Math.max(0, d.soc - d.amps * dt / 3600 / d.capAh);
-      d.mAh += d.amps * dt / 3.6;
-    }
+    d.mAh += d.amps * dt / 3.6; // spotřeba se měří i s neomezenou baterií, jen se nevybíjí
+    if (env.battery) d.soc = Math.max(0, d.soc - d.amps * dt / 3600 / d.capAh);
     d.wind = wind;
     return acc;
   }

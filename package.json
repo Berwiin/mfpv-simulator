@@ -1,16 +1,16 @@
 {
   "name": "mfpv-simulator",
   "productName": "MFPV Simulator",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "description": "FPV drone simulator over photorealistic 3D Earth (Google Photorealistic 3D Tiles via CesiumJS) with Betaflight rates and PID, for Windows and macOS",
   "main": "main.js",
-  "author": "Berwiin",
+  "author": "TheBerwin",
   "license": "MIT",
-  "homepage": "https://github.com/Berwiin/mfpv-simulator",
+  "homepage": "https://github.com/TheBerwin/M-FPV-simulator",
   "scripts": {
     "postinstall": "node scripts/copy-cesium.js",
     "start": "electron .",
-    "test": "node test-physics.js && node test-cache.js",
+    "test": "node test-physics.js && node test-cache.js && node test-updater.js",
     "dist": "electron-builder --win nsis portable --x64 --publish never",
     "dist:mac": "electron-builder --mac dmg zip --publish never"
   },
@@ -24,11 +24,12 @@
   "build": {
     "appId": "cz.berwiin.mfpv",
     "productName": "MFPV Simulator",
-    "copyright": "Berwiin",
+    "copyright": "TheBerwin",
     "files": [
       "main.js",
       "preload.js",
       "tilecache.js",
+      "updater.js",
       "app/**/*"
     ],
     "directories": {

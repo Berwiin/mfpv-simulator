@@ -8,7 +8,7 @@
 
 FPV drone simulator over a photorealistic 3D Earth. Fly over real cities from Google Photorealistic 3D Tiles (via CesiumJS), with real quadcopter physics and a Betaflight configuration just like on a real drone.
 
-### [Download for Windows and Mac](https://github.com/Berwiin/mfpv-simulator/releases/latest) &nbsp;|&nbsp; [Map key](#map-key-google-or-cesium-ion) &nbsp;|&nbsp; [Betaflight](#betaflight-configuration) &nbsp;|&nbsp; [Support](https://ko-fi.com/martinfilip)
+### [Download for Windows and Mac](https://github.com/TheBerwin/M-FPV-simulator/releases/latest) &nbsp;|&nbsp; [Map key](#map-key-google-or-cesium-ion) &nbsp;|&nbsp; [Betaflight](#betaflight-configuration) &nbsp;|&nbsp; [Support](https://ko-fi.com/martinfilip)
 
 </div>
 
@@ -37,6 +37,16 @@ Open the dmg and drag **MFPV Simulator** into Applications. The app is not notar
 2. Or open System Settings, Privacy & Security, and click **Open Anyway** at the bottom.
 3. If macOS says the app is damaged, run this in Terminal:
    `xattr -dr com.apple.quarantine "/Applications/MFPV Simulator.app"`
+
+## Updates in the game
+
+From version 1.3.0 the game checks GitHub for a new version at startup and shows what's new. Click **Update** and it downloads the right file, checks its SHA256 fingerprint from GitHub and installs it:
+
+* Windows installer: installs silently and the game starts again by itself.
+* Windows portable: the new portable file is saved next to the old one, starts, and the old one is deleted.
+* Mac: the app is replaced with the new one and started again. If it can't write to its folder, it opens the downloaded dmg instead.
+
+You can skip a version, turn off the check, or check by hand in Settings, App. Versions 1.2.0 and older don't have this yet, so download 1.3.0 once from Releases.
 
 ## Map key: Google or Cesium ion
 
@@ -139,14 +149,14 @@ The game is in 8 languages: Czech, English, German, Slovak, Polish, French, Span
 ```
 npm install      # downloads Electron and CesiumJS and copies it to app/cesium
 npm start        # runs the game
-npm test         # physics and map cache tests
+npm test         # physics, map cache and update tests
 npm run dist     # Windows build (the installer needs Windows or Wine)
 npm run dist:mac # Mac build (Mac only)
 ```
 
 GitHub Actions builds the Windows and Mac versions when a new release is published and attaches the files to it.
 
-Layout: `app/physics.js` physics and flight controller (no dependencies), `app/audio.js` sound engine, `app/game.js` game, Cesium and menus, `app/i18n.js` texts in 8 languages, `main.js` the Electron window, `tilecache.js` the map cache.
+Layout: `app/physics.js` physics and flight controller (no dependencies), `app/audio.js` sound engine, `app/game.js` game, Cesium and menus, `app/i18n.js` texts in 8 languages, `main.js` the Electron window, `tilecache.js` the map cache, `updater.js` updates in the game.
 
 ## License
 
@@ -160,6 +170,6 @@ The code is MIT licensed. CesiumJS is Apache 2.0, the Chakra Petch, Inter and Sa
 
 Click the banner or the button, or point your phone at the QR code. The same QR code is in the game too: *Menu, Podpořit*.
 
-<p align="center"><a href="https://github.com/Berwiin/mfpv-simulator/stargazers"><img src="https://img.shields.io/github/stars/Berwiin/mfpv-simulator?style=for-the-badge&logo=github&label=Star&color=ffb21e&labelColor=161b26" alt="Star on GitHub"></a></p>
+<p align="center"><a href="https://github.com/TheBerwin/M-FPV-simulator/stargazers"><img src="https://img.shields.io/github/stars/TheBerwin/M-FPV-simulator?style=for-the-badge&logo=github&label=Star&color=ffb21e&labelColor=161b26" alt="Star on GitHub"></a></p>
 
 <p align="center"><b>A star on GitHub helps too.</b></p>
